@@ -1,109 +1,65 @@
+"""Vista del estudiante (ruta "/student")."""
 
-#vista para los estudantes 
-#se implementa los mismos patrones en todas las vistas
-#se crean los elementos de la vista
-#se usan eventos que a su vez usan a los controladores importados
-#y se regresa la vista con un nombre de ruta 
 import flet as ft
+
 from controllers.student_controller import StudentController
 
-def student_view(page: ft.Page):
-    std = StudentController()
-    student = page.data['my_user']
+from .components import CourseCard, course_rows, top_bar
+from . import session
 
-    course_cards_row1 = ft.Row(controls=[], spacing=32)
-    course_cards_row2 = ft.Row(controls=[], spacing=32)
-    
-    def show_available_courses(e):
-        rows = std.get_available_courses()
-        if not rows:
-            data = "No hay cursos disponibles en este momento."
-        else:
-            course_list = "\n".join(
-                [f"ID del curso: {row[0]} - Nombre del curso: {row[1]}" for row in rows]
-            )
-            data = f"\n\n{course_list}"
 
-        alert = ft.AlertDialog(
-            title=ft.Text("Cursos Disponibles"),
-            content=ft.Text(data),
-            actions_alignment=ft.MainAxisAlignment.END,
-        )
-        page.show_dialog(alert)
-        page.update()
-
+@ft.component
+def StudentView():
+    student = session.get_user(ft.context.page)
+    std = ft.use_memo(StudentController, [])
+    page = ft.context.page
+    refresh, set_refresh = ft.use_state(0)
+    available_open, set_available_open = ft.use_state(False)
+    enroll_open, set_enroll_open = ft.use_state(False)
+    course_id_text, set_course_id_text = ft.use_state("")
+    enroll_status, set_enroll_status = ft.use_state(None)  # (texto, color) | None
 
     def load_courses():
-        courses = std.get_courses_name(student.id) or []
-        id_courses = std.get_courses_id(student.id) or []
-        for course_id, name_course in zip(id_courses, courses):
-            course_card = create_course_card(name_course, course_id)
-            if len(course_cards_row1.controls) < 5:
-                course_cards_row1.controls.append(course_card)
-            else:
-                course_cards_row2.controls.append(course_card)
+        names = std.get_courses_name(student.id) or []
+        ids = std.get_courses_id(student.id) or []
+        return list(zip(ids, names))
 
-    def create_course_card(course_name, id):
-        return ft.Container(
-            width=200,
-            height=200,
-            bgcolor="#e0e7ff",
-            ink=True,
-            on_click=lambda e: page.navigate(f"/course/{id}"),
-            data=id,
-            border_radius=10,
-            alignment=ft.Alignment.CENTER,
-            content=ft.Text(course_name, size=16, weight=ft.FontWeight.BOLD),
-            padding=10,
-            margin=5,
+    my_courses = ft.use_memo(load_courses, [refresh])
+    available = ft.use_memo(lambda: std.get_available_courses(), [available_open])
+
+    def close_enroll(e=None):
+        set_enroll_open(False)
+        set_course_id_text("")
+        set_enroll_status(None)
+
+    def enroll(e):
+        try:
+            course_id = int(course_id_text.strip())
+        except ValueError:
+            set_enroll_status(("El id del curso debe ser numerico", ft.Colors.RED_200))
+            return
+        if std.enter_to_course(student.id, course_id):
+            set_course_id_text("")
+            set_enroll_status(("Inscripción al curso completada correctamente", ft.Colors.GREEN_200))
+            set_refresh(refresh + 1)
+        else:
+            set_enroll_status(("Id de curso inexistente o ya estás inscrito a este curso", ft.Colors.RED_200))
+
+    if available_open:
+        if not available:
+            text = "No hay cursos disponibles en este momento."
+        else:
+            text = "\n\n" + "\n".join(
+                f"ID del curso: {row[0]} - Nombre del curso: {row[1]}" for row in available
+            )
+        dialog = ft.AlertDialog(
+            title=ft.Text("Cursos Disponibles"),
+            content=ft.Text(text),
+            actions_alignment=ft.MainAxisAlignment.END,
+            on_dismiss=lambda e: set_available_open(False),
         )
-
-    def go_back(e):
-        page.data = {'my_user': None}
-        page.navigate("/")
-
-    def inscribirme_a_curso(e):
-        id_course_field = ft.TextField(label='Id del curso', width=300)
-        status_text = ft.Text('', visible=False)
-
-        def reset_values(e):
-            id_course_field.value = ''
-            status_text.value = ''
-            status_text.visible = False
-            page.pop_dialog()
-
-        def event(e):
-            try:
-                course_id = int((id_course_field.value or '').strip())
-            except ValueError:
-                status_text.value = 'El id del curso debe ser numerico'
-                status_text.color = ft.Colors.RED_200
-                status_text.visible = True
-                page.update()
-                return
-            
-            if std.enter_to_course(student.id, course_id):
-                course_name = std.get_course(course_id)
-                new_course_card = create_course_card(course_name, course_id)
-                if len(course_cards_row1.controls) < 5:
-                    course_cards_row1.controls.append(new_course_card)
-                else:
-                    course_cards_row2.controls.append(new_course_card)
-
-                id_course_field.value = ''
-                status_text.value = 'Inscripción al curso completada correctamente'
-                status_text.color = ft.Colors.GREEN_200
-                status_text.visible = True
-                status_text.update()
-                page.update()
-            else:
-                status_text.value = 'Id de curso inexistente o ya estás inscrito a este curso'
-                status_text.color = ft.Colors.RED_200
-                status_text.visible = True
-                status_text.update()
-                page.update()
-
-        alert = ft.BottomSheet(
+    elif enroll_open:
+        dialog = ft.BottomSheet(
             content=ft.Container(
                 width=500,
                 height=200,
@@ -112,35 +68,29 @@ def student_view(page: ft.Page):
                 content=ft.Column(
                     spacing=20,
                     controls=[
-                        id_course_field,
-                        status_text,
-                        ft.Button(text='Inscribirme al curso', width=300, on_click=event)
-                    ]
-                )
+                        ft.TextField(label="Id del curso", width=300, value=course_id_text,
+                                     on_change=lambda e: set_course_id_text(e.control.value)),
+                        ft.Text(enroll_status[0] if enroll_status else "",
+                                color=enroll_status[1] if enroll_status else None,
+                                visible=enroll_status is not None),
+                        ft.Button("Inscribirme al curso", width=300, on_click=enroll),
+                    ],
+                ),
             ),
             dismissible=True,
-            on_dismiss=reset_values,
-            elevation=10
+            on_dismiss=close_enroll,
+            elevation=10,
         )
+    else:
+        dialog = None
+    ft.use_dialog(dialog)
 
-        page.show_dialog(alert)
-        page.update()
+    def logout(e):
+        session.logout(page)
+        page.navigate("/")
 
-    top_bar = ft.Container(
-        height=120,
-        bgcolor="#2563eb",
-        content=ft.Row(
-            [
-                ft.Text(f'{student.name} \t\t id de estudiante: {student.id}', color=ft.Colors.WHITE, size=30, weight=ft.FontWeight.BOLD),
-                ft.Container(expand=True),
-                ft.IconButton(icon=ft.Icons.ACCOUNT_CIRCLE, icon_color=ft.Colors.WHITE, icon_size=60),
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            expand=True,
-        ),
-        padding=ft.Padding.symmetric(horizontal=20),
-    )
+    rows = course_rows([CourseCard(name, cid) for cid, name in my_courses], 5)
+    btn = ft.ButtonStyle(bgcolor="#1e40af", color="white")
 
     sidebar = ft.Container(
         width=200,
@@ -148,14 +98,14 @@ def student_view(page: ft.Page):
         padding=20,
         content=ft.Column(
             controls=[
-                ft.Button("Ver cursos disponibles", icon=ft.Icons.GRADING, style=ft.ButtonStyle(bgcolor="#1e40af", color="white"),
-                                  on_click= show_available_courses),
-                ft.Button("Inscribirme a un curso", icon=ft.Icons.SCHOOL, on_click=inscribirme_a_curso,
-                                  style=ft.ButtonStyle(bgcolor="#1e40af", color="white")),
-                ft.Button("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP, style=ft.ButtonStyle(bgcolor="#1e40af", color="white"), on_click=go_back)
+                ft.Button("Ver cursos disponibles", icon=ft.Icons.GRADING, style=btn,
+                          on_click=lambda e: set_available_open(True)),
+                ft.Button("Inscribirme a un curso", icon=ft.Icons.SCHOOL, style=btn,
+                          on_click=lambda e: set_enroll_open(True)),
+                ft.Button("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP, style=btn, on_click=logout),
             ],
-            spacing=30
-        )
+            spacing=30,
+        ),
     )
 
     content_layout = ft.Row(
@@ -167,32 +117,23 @@ def student_view(page: ft.Page):
                 border_radius=ft.BorderRadius.only(top_left=20),
                 padding=50,
                 content=ft.Column(
-                    controls=[
-                        ft.Text("Tus cursos", size=20, color="#1f2937", weight=ft.FontWeight.BOLD),
-                        course_cards_row1,
-                        course_cards_row2
-                    ],
-                    spacing=25
-                )
-            )
+                    controls=[ft.Text("Tus cursos", size=20, color="#1f2937", weight=ft.FontWeight.BOLD), *rows],
+                    spacing=25,
+                ),
+            ),
         ],
-        expand=True
+        expand=True,
     )
 
-    load_courses()
-
     return ft.View(
-        route="/student",
+        route=ft.use_view_path(),
         controls=[
             ft.Column(
-                controls=[
-                    top_bar,
-                    content_layout
-                ],
-                expand=True
+                controls=[top_bar(f"{student.name} \t\t id de estudiante: {student.id}"), content_layout],
+                expand=True,
             )
         ],
         vertical_alignment=ft.MainAxisAlignment.START,
         horizontal_alignment=ft.CrossAxisAlignment.START,
-        bgcolor="#f3f4f6"
+        bgcolor="#f3f4f6",
     )

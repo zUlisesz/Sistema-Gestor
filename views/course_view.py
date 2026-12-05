@@ -1,65 +1,108 @@
-#vista para los cursos, esta vista muta dependiendo el rol del usuario que accede a esta vista
-#se implementa los mismos patrones en todas las vistas
-#se crean los elementos de la vista
-#se usan eventos que a su vez usan a los controladores importados
-#y se regresa la vista con un nombre de ruta 
+"""Vista de un curso (ruta "/course/:course_id"); cambia segun el rol del usuario."""
+
 import flet as ft
+
+from controllers.admin_controller import AdminController
 from controllers.course_controller import CourseController
 from controllers.student_controller import StudentController
-from controllers.admin_controller import AdminController
 from controllers.teacher_controller import TeacherController
 from models.administrador import Admin
 from models.student import Student
 
-def course_view(page: ft.Page, course_id):
-    std = StudentController()
-    cc = CourseController()
-    adm = AdminController()
-    tc = TeacherController()
-    course = cc.create_course(course_id) 
+from .components import data_table, rounded_style
+from . import session
 
-    if course is None:
-        return ft.View(
-            route=f"/course/{course_id}",
-            controls=[ft.Text("Curso no encontrado", size=24)],
-            vertical_alignment=ft.MainAxisAlignment.CENTER,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-        )
 
-    instance = page.data['my_user']
-    
-    docente = ft.Text(f"Docente: {adm.get_courses_teacher(course_id)}", size=16, color= ft.Colors.WHITE)
-
-    options = [ft.dropdown.Option(name) for name in adm.check_teachers()]
-
-    dropdown_teachers = ft.Dropdown(
-        label='Profesores disponibles',
-        options=options,
-        width=320,
-        visible=False
+def _notice_card(name, content, date):
+    return ft.Container(
+        width=340,
+        height=120,
+        bgcolor="#e0e7ff",
+        border_radius=10,
+        alignment=ft.Alignment.CENTER,
+        content=ft.Column(
+            controls=[
+                ft.Text(f"{name} | fecha: {date}", size=16, weight=ft.FontWeight.BOLD),
+                ft.Text(content, size=12, weight=ft.FontWeight.W_300),
+            ]
+        ),
+        padding=10,
+        margin=5,
     )
-    
-    def post_notice(e):
-        name_field = ft.TextField(label='Título del aviso', width=400)
-        description_field = ft.TextField(label='Contenido del aviso', width=400)
-        
-        def reset_values(e):
-            name_field.value = ''
-            description_field.value = ''
-            load_notices()
-            page.update()
-        
-        def event(e):
-            name = (name_field.value or '').strip()
-            description = (description_field.value or '').strip()
-            if not name or not description:
-                return
-            tc.make_post(name, description, course_id)
-            page.pop_dialog()
-            load_notices()
-            page.update()
-                
-        alert = ft.BottomSheet(
+
+
+def _panel(content):
+    return ft.Container(
+        expand=True,
+        content=content,
+        margin=ft.Margin.only(top=10),
+        padding=10,
+        bgcolor="#f9fafb",
+        border_radius=8,
+        border=ft.Border.all(1, "#e5e7eb"),
+    )
+
+
+@ft.component
+def CourseView():
+    course_id = ft.use_route_params().get("course_id", "")
+    instance = session.get_user(ft.context.page)
+    page = ft.context.page
+    cc = ft.use_memo(CourseController, [])
+    adm = ft.use_memo(AdminController, [])
+    std = ft.use_memo(StudentController, [])
+    tc = ft.use_memo(TeacherController, [])
+
+    refresh, set_refresh = ft.use_state(0)
+    notice_open, set_notice_open = ft.use_state(False)
+    notice_title, set_notice_title = ft.use_state("")
+    notice_body, set_notice_body = ft.use_state("")
+    selected_teacher, set_selected_teacher = ft.use_state(None)
+    assigned_msg, set_assigned_msg = ft.use_state(None)
+
+    course = ft.use_memo(lambda: cc.create_course(course_id), [course_id])
+    docente_name = ft.use_memo(lambda: adm.get_courses_teacher(course_id), [course_id, refresh])
+    teachers = ft.use_memo(lambda: adm.check_teachers(), [])
+    students = ft.use_memo(lambda: cc.get_students_of(course_id) or [], [course_id, refresh])
+    notices = ft.use_memo(lambda: cc.get_post(course_id) or [], [course_id, refresh])
+
+    is_admin = isinstance(instance, Admin)
+    is_student = isinstance(instance, Student)
+    back_route = "/admin" if is_admin else "/student" if is_student else "/teacher"
+
+    def close_notice(e=None):
+        set_notice_open(False)
+        set_notice_title("")
+        set_notice_body("")
+
+    def publish(e):
+        title, body = notice_title.strip(), notice_body.strip()
+        if not title or not body:
+            return
+        tc.make_post(title, body, course_id)
+        close_notice()
+        set_refresh(refresh + 1)
+
+    def assign(e):
+        if not selected_teacher:
+            return
+        teacher_id = int(selected_teacher.partition(" - ")[0])
+        adm.assign_teacher(teacher_id=teacher_id, course_id=course_id)
+        set_assigned_msg(f"Docente: {adm.get_courses_teacher(course_id)} asignado al curso: {course.name}")
+        set_selected_teacher(None)
+        set_refresh(refresh + 1)
+
+    def action(e):
+        if is_admin:
+            cc.delete_course(course_id)
+        elif is_student:
+            std.leave_course(instance.id, course_id)
+        page.navigate(back_route)
+
+    if assigned_msg:
+        dialog = ft.AlertDialog(content=ft.Text(assigned_msg), on_dismiss=lambda e: set_assigned_msg(None))
+    elif notice_open:
+        dialog = ft.BottomSheet(
             content=ft.Container(
                 width=400,
                 height=300,
@@ -68,174 +111,34 @@ def course_view(page: ft.Page, course_id):
                 content=ft.Column(
                     spacing=20,
                     controls=[
-                        name_field,
-                        description_field,
-                        ft.Button(
-                            text='Publicar aviso',
-                            elevation=10,
-                            width=400,
-                            on_click=event,
-                            style=ft.ButtonStyle(
-                                bgcolor="#1e40af",
-                                color="white",
-                                shape=ft.RoundedRectangleBorder(radius=10)
-                            )
-                        )
-                    ]
-                )
+                        ft.TextField(label="Título del aviso", width=400, value=notice_title,
+                                     on_change=lambda e: set_notice_title(e.control.value)),
+                        ft.TextField(label="Contenido del aviso", width=400, value=notice_body,
+                                     on_change=lambda e: set_notice_body(e.control.value)),
+                        ft.Button("Publicar aviso", elevation=10, width=400, on_click=publish,
+                                  style=rounded_style()),
+                    ],
+                ),
             ),
             dismissible=True,
-            on_dismiss=reset_values,
-            elevation=10
+            on_dismiss=close_notice,
+            elevation=10,
         )
-        
-        page.show_dialog(alert)
-        name_field.value = ''
-        description_field.value = ''
-        
-    send_notice = ft.Button(
-        text="Enviar aviso", 
-        icon=ft.Icons.MESSAGE, 
-        style=ft.ButtonStyle(
-            bgcolor="#1e40af",
-            color="white",
-            shape=ft.RoundedRectangleBorder(radius=10)
-        ),
-        on_click=post_notice,
-        visible=False
-    )
-                
-    students_table = ft.DataTable(
-        heading_row_color="#1e40af",
-        heading_row_height=40,
-        horizontal_lines=ft.border.BorderSide(1, "#e5e7eb"),
-        vertical_lines=ft.border.BorderSide(1, "#e5e7eb"),
-        border_radius=8,
-        columns=[
-            ft.DataColumn(ft.Text("ID", color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD)),
-            ft.DataColumn(ft.Text("Nombre", color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD)),
-            ft.DataColumn(ft.Text("Correo", color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD)),
-            ft.DataColumn(ft.Text("Carrera", color=ft.Colors.WHITE, weight=ft.FontWeight.BOLD))
-        ],
-        rows=[]
-    )
-    
-    def fill_table():
-        users = cc.get_students_of(course_id)
-        students_table.rows.clear()
-        if users:
-            for element in users:
-                new_row = ft.DataRow(
-                    cells=[
-                        ft.DataCell(ft.Text(str(element[0]))),
-                        ft.DataCell(ft.Text(element[1])),
-                        ft.DataCell(ft.Text(element[2])),
-                        ft.DataCell(ft.Text(element[3])),
-                    ]
-                )
-                students_table.rows.append(new_row)
-        page.update()
-        
-    notices_container = ft.Column(
-        controls=[],
-        width= 400,
-        scroll=ft.ScrollMode.AUTO
-    )
-        
-    def create_notice_card(name, content, date):
-        return ft.Container(
-            width=340,
-            height=120,
-            bgcolor="#e0e7ff",
-            border_radius=10,
-            alignment=ft.Alignment.CENTER,
-            content=ft.Column(
-                controls=[
-                    ft.Text(f'{name} | fecha: {date}', size=16, weight=ft.FontWeight.BOLD),
-                    ft.Text(content, size=12, weight=ft.FontWeight.W_300),
-                ]
-            ),
-            padding=10,
-            margin=5,
-        )
-        
-    def load_notices():
-        data = cc.get_post(course_id)
-        notices_container.controls.clear()
-        if data:
-            for element in data:
-                notices_container.controls.append(create_notice_card(element[0], element[2], element[1]))
-        page.update()
-        
-    def add_teacher(e):
-        if not dropdown_teachers.value:
-            return
-        pre_id = dropdown_teachers.value.partition(' - ')
-        teacher_id = int(pre_id[0])
-        adm.assign_teacher(
-            teacher_id=teacher_id,
-            course_id=course_id
-        )
-        alert = ft.AlertDialog(
-            content=ft.Text(value=f'Docente: {adm.get_courses_teacher(course_id)} asignado al curso: {course.name}'),
-            on_dismiss=lambda e: page.update()
-        )
-        
-        page.show_dialog(alert)
-        docente.value = f"Docente: {adm.get_courses_teacher(course_id)}"
-        dropdown_teachers.visible = False
-        assign_teacher.visible = False
-        
-        page.update()
-
-    assign_teacher = ft.Button(
-        text='Asignar profesor',
-        elevation=10,
-        visible=False,
-        on_click=add_teacher,
-        style=ft.ButtonStyle(
-            bgcolor="#1e40af",
-            color="white",
-            shape=ft.RoundedRectangleBorder(radius=10)
-        )
-    )
-
-    def action(e):
-        if isinstance(instance, Admin):
-            cc.delete_course(course_id)
-        elif isinstance(instance, Student):
-            std.leave_course(instance.id, course_id)
-        page.navigate(view)
-
-    action_button = ft.Button(
-        text='press',
-        on_click=action,
-        elevation=10,
-        style=ft.ButtonStyle(
-            bgcolor="#dc2626",
-            color="white",
-            shape=ft.RoundedRectangleBorder(radius=10)
-        )
-    )
-
-    if isinstance(instance, Admin):
-        view = '/admin'
-        action_button.text = 'Eliminar curso'
-        if 'Docente no asignado' in docente.value:
-            dropdown_teachers.visible = True
-            assign_teacher.visible = True
-    elif isinstance(instance, Student):
-        view = '/student'
-        action_button.text = 'Abandonar el curso'
     else:
-        view = '/teacher'
-        send_notice.visible = True
-        action_button.visible = False
+        dialog = None
+    ft.use_dialog(dialog)
 
-    load_notices()
-    fill_table()   
+    if course is None:
+        return ft.View(
+            route=ft.use_view_path(),
+            controls=[ft.Text("Curso no encontrado", size=24)],
+            vertical_alignment=ft.MainAxisAlignment.CENTER,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        )
 
-    course_card = ft.Card(
+    unassigned = "Docente no asignado" in f"Docente: {docente_name}"
+
+    header = ft.Card(
         content=ft.Container(
             padding=20,
             expand=True,
@@ -247,32 +150,26 @@ def course_view(page: ft.Page, course_id):
                         controls=[
                             ft.Text(f"Curso: {course.name}", size=24, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
                             ft.Text(f"Descripción: {course.description}", size=16, color=ft.Colors.WHITE),
-                            docente,
+                            ft.Text(f"Docente: {docente_name}", size=16, color=ft.Colors.WHITE),
                         ],
-                        spacing=10
+                        spacing=10,
                     ),
                     ft.Column(
                         controls=[
-                            ft.Button(
-                                text="Volver",
-                                icon=ft.Icons.EXIT_TO_APP,
-                                on_click=lambda e: page.navigate(view),
-                                style=ft.ButtonStyle(
-                                    bgcolor="#1e40af",
-                                    color="white",
-                                    shape=ft.RoundedRectangleBorder(radius=10)
-                                )
-                            ),
-                            send_notice
+                            ft.Button("Volver", icon=ft.Icons.EXIT_TO_APP, style=rounded_style(),
+                                      on_click=lambda e: page.navigate(back_route)),
+                            ft.Button("Enviar aviso", icon=ft.Icons.MESSAGE, style=rounded_style(),
+                                      on_click=lambda e: set_notice_open(True),
+                                      visible=not is_admin and not is_student),
                         ],
-                        spacing=10
-                    )
+                        spacing=10,
+                    ),
                 ],
-                spacing=100
-            )
+                spacing=100,
+            ),
         )
     )
-    
+
     content_layout = ft.Container(
         expand=True,
         bgcolor="#ffffff",
@@ -285,67 +182,68 @@ def course_view(page: ft.Page, course_id):
                     content=ft.Column(
                         controls=[
                             ft.Text("Estudiantes inscritos", size=20, color="#1f2937", weight=ft.FontWeight.BOLD),
-                            ft.Container(
-                                expand=True,
-                                content=students_table,
-                                margin=ft.Margin.only(top=10),
-                                padding=10,
-                                bgcolor="#f9fafb",
-                                border_radius=8,
-                                border=ft.Border.all(1, "#e5e7eb")
-                            )
+                            _panel(ft.Column(
+                                controls=[data_table(["ID", "Nombre", "Correo", "Carrera"], students, heading_height=40)],
+                                scroll=ft.ScrollMode.AUTO,
+                            )),
                         ],
-                        spacing=25
-                    )
+                        spacing=25,
+                    ),
                 ),
                 ft.Container(
                     expand=1,
                     content=ft.Column(
                         controls=[
                             ft.Text("Avisos de la clase", size=20, color="#1f2937", weight=ft.FontWeight.BOLD),
-                            ft.Container(
-                                expand=True,
-                                content=notices_container,
-                                margin=ft.Margin.only(top=10),
-                                padding=10,
-                                bgcolor="#f9fafb",
-                                border_radius=8,
-                                border=ft.Border.all(1, "#e5e7eb")
-                            )
+                            _panel(ft.Column(
+                                controls=[_notice_card(n[0], n[2], n[1]) for n in notices],
+                                width=400,
+                                scroll=ft.ScrollMode.AUTO,
+                            )),
                         ]
-                    )
-                )
+                    ),
+                ),
             ],
-            spacing=40
-        )
+            spacing=40,
+        ),
     )
-    
+
     admin_controls = ft.Card(
         elevation=2,
         content=ft.Container(
             padding=10,
             content=ft.Column(
-                controls=[dropdown_teachers, assign_teacher],
-                spacing=10
-            )
+                controls=[
+                    ft.Dropdown(label="Profesores disponibles", width=320, value=selected_teacher,
+                                options=[ft.dropdown.Option(t) for t in teachers],
+                                visible=unassigned,
+                                on_select=lambda e: set_selected_teacher(e.control.value)),
+                    ft.Button("Asignar profesor", elevation=10, on_click=assign, visible=unassigned,
+                              style=rounded_style()),
+                ],
+                spacing=10,
+            ),
         ),
-        visible=isinstance(instance, Admin)
+        visible=is_admin and unassigned,
     )
-    
+
     action_controls = ft.Row(
-        controls=[action_button],
-        spacing=10
+        controls=[
+            ft.Button(
+                "Eliminar curso" if is_admin else "Abandonar el curso",
+                on_click=action,
+                elevation=10,
+                style=rounded_style("#dc2626"),
+                visible=is_admin or is_student,
+            )
+        ],
+        spacing=10,
     )
 
     return ft.View(
-        route=f"/course/{course_id}",
-        controls=[
-            course_card,
-            content_layout,
-            admin_controls,
-            action_controls
-        ],
+        route=ft.use_view_path(),
+        controls=[header, content_layout, admin_controls, action_controls],
         vertical_alignment=ft.MainAxisAlignment.START,
         horizontal_alignment=ft.CrossAxisAlignment.START,
-        bgcolor="#f3f4f6"
+        bgcolor="#f3f4f6",
     )

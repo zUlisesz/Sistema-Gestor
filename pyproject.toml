@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Aplicacion Flet para gestionar cursos, usuarios e inscripciones"
 requires-python = ">=3.10"
 dependencies = [
-    "flet>=0.85",
+    "flet==1.0.3",
     "bcrypt>=4.0",
 ]
 
