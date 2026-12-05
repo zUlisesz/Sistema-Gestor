@@ -1,9 +1,11 @@
 """Shell declarativo de la Flet app: tema, rutas y guard de sesion/rol."""
 
 import flet as ft
+import Standard as stx
 
 from . import session
 from .admin_view import AdminView
+from .components import page_view
 from .course_view import CourseView
 from .login_view import LoginView
 from .signup_view import SignupView
@@ -26,18 +28,13 @@ def Protected(child, roles):
 
     ft.use_effect(redirect, [allowed])
     if not allowed:
-        return ft.View(route=ft.use_view_path(), controls=[])
+        return page_view([])
     return child()
 
 
 @ft.component
 def NotFound():
-    return ft.View(
-        route=ft.use_view_path(),
-        controls=[ft.Text("404 - Pagina no encontrada", size=24)],
-        vertical_alignment=ft.MainAxisAlignment.CENTER,
-        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-    )
+    return page_view([stx.Display("404 - Página no encontrada", 24)], center=True)
 
 
 def _protected(view, roles):
@@ -65,9 +62,6 @@ def App():
 
 
 def main(page: ft.Page):
-    page.title = "Sistema Gestor"
-    page.scroll = ft.ScrollMode.AUTO
-    page.theme_mode = ft.ThemeMode.LIGHT  # los colores de las vistas asumen fondo claro
-    page.theme = ft.Theme(color_scheme_seed=ft.Colors.BLUE)
+    stx.setup_page(page, "Sistema Gestor")  # tema claro/oscuro, fuentes y fondo del Estándar UI
     page.data = {"my_user": None}
     page.render_views(App)

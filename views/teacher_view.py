@@ -1,10 +1,11 @@
 """Vista del profesor (ruta "/teacher")."""
 
 import flet as ft
+import Standard as stx
 
 from controllers.teacher_controller import TeacherController
 
-from .components import CourseCard, course_rows, top_bar
+from .components import CourseCard, Sidebar, course_rows, page_view, top_bar
 from . import session
 
 
@@ -19,47 +20,15 @@ def TeacherView():
         session.logout(page)
         page.navigate("/")
 
-    rows = course_rows([CourseCard(c[1], c[0]) for c in courses], 5)
+    rows = course_rows([CourseCard(c[1], c[0], key=c[0]) for c in courses], 5)
 
-    sidebar = ft.Container(
-        width=200,
-        bgcolor="#1e40af",
-        padding=20,
-        content=ft.Column(
-            controls=[
-                ft.Button("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP,
-                          style=ft.ButtonStyle(bgcolor="#1e40af", color="white"), on_click=logout),
-            ],
-            spacing=30,
-        ),
-    )
-
-    content_layout = ft.Row(
-        controls=[
-            sidebar,
-            ft.Container(
-                expand=True,
-                bgcolor="#ffffff",
-                border_radius=ft.BorderRadius.only(top_left=20),
-                padding=50,
-                content=ft.Column(
-                    controls=[ft.Text("Tus clases", size=20, color="#1f2937", weight=ft.FontWeight.BOLD), *rows],
-                    spacing=25,
-                ),
-            ),
-        ],
+    sidebar = Sidebar([stx.Button("Cerrar sesión", "tonal", icon=ft.Icons.EXIT_TO_APP, on_click=logout)])
+    content = ft.Container(
+        stx.Card([*rows], heading="Tus clases", level=1),
         expand=True,
+        padding=32,
     )
-
-    return ft.View(
-        route=ft.use_view_path(),
-        controls=[
-            ft.Column(
-                controls=[top_bar(f"{teacher.name} \t\t id de profesor: {teacher.id}"), content_layout],
-                expand=True,
-            )
-        ],
-        vertical_alignment=ft.MainAxisAlignment.START,
-        horizontal_alignment=ft.CrossAxisAlignment.START,
-        bgcolor="#f3f4f6",
+    return page_view(
+        [ft.Row([sidebar, content], expand=True, vertical_alignment=ft.CrossAxisAlignment.START)],
+        appbar=top_bar(f"{teacher.name} · id de profesor: {teacher.id}"),
     )

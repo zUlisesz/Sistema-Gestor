@@ -1,11 +1,14 @@
 """Vista de registro (ruta "/signup")."""
 
 import flet as ft
+import Standard as stx
 
 from controllers.login_controller import LoginController
 
+from .components import page_view
+
 CAREERS = ["Ciencias de la computación", "Ciencia de datos", "Tecnologías de la información"]
-ROLES = ["student", "teacher", "admin"]
+ROLES = [("student", "Estudiante"), ("teacher", "Profesor"), ("admin", "Administrador")]
 
 
 @ft.component
@@ -15,51 +18,37 @@ def SignupView():
     password, set_password = ft.use_state("")
     rol, set_rol = ft.use_state(None)
     career, set_career = ft.use_state(None)
-    status, set_status = ft.use_state(("", ft.Colors.RED_400))
+    form_key, set_form_key = ft.use_state(0)  # cambia al registrar: los campos stx parten de cero
+    status, set_status = ft.use_state(("", stx.ERROR))
     controller = ft.use_memo(LoginController, [])
     page = ft.context.page
 
     def on_submit(e):
         success, message = controller.sign_up(name, email, password, rol, career)
-        set_status((message, ft.Colors.GREEN if success else ft.Colors.RED))
+        set_status((message, stx.OK if success else stx.ERROR))
         if success:
             set_name("")
             set_email("")
             set_password("")
             set_rol(None)
             set_career(None)
+            set_form_key(form_key + 1)
 
-    return ft.View(
-        route=ft.use_view_path(),
-        controls=[
-            ft.Column(
-                controls=[
-                    ft.Text("Formulario de registro", size=24, weight="bold"),
-                    ft.TextField(label="Nombre", width=300, value=name,
-                                 on_change=lambda e: set_name(e.control.value)),
-                    ft.TextField(label="Correo electrónico", width=300, value=email,
-                                 on_change=lambda e: set_email(e.control.value)),
-                    ft.TextField(label="Contraseña", password=True, can_reveal_password=True,
-                                 width=300, value=password,
-                                 on_change=lambda e: set_password(e.control.value)),
-                    ft.Dropdown(label="Rol", width=300, value=rol,
-                                options=[ft.dropdown.Option(r) for r in ROLES],
-                                on_select=lambda e: set_rol(e.control.value)),
-                    ft.Dropdown(label="Carrera", width=300, value=career,
-                                visible=rol == "student",
-                                options=[ft.dropdown.Option(c) for c in CAREERS],
-                                on_select=lambda e: set_career(e.control.value)),
-                    ft.Row(
-                        [ft.Button("Registrarse", on_click=on_submit),
-                         ft.TextButton("Volver al login", on_click=lambda e: page.navigate("/"))],
-                        alignment=ft.MainAxisAlignment.CENTER,
-                    ),
-                    ft.Text(status[0], color=status[1]),
-                ],
-                alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            )
+    fields = [
+        stx.Input("Nombre", name, on_change=set_name, key=f"name{form_key}"),
+        stx.Input("Correo electrónico", email, on_change=set_email, key=f"email{form_key}"),
+        stx.Input("Contraseña", password, password=True, on_change=set_password, key=f"pwd{form_key}"),
+        stx.Select("Rol", [stx.Option(k, label) for k, label in ROLES], rol, set_rol, key=f"rol{form_key}"),
+    ]
+    if rol == "student":
+        fields.append(stx.Select("Carrera", CAREERS, career, set_career, key=f"career{form_key}"))
+    card = stx.Card(
+        [
+            *fields,
+            stx.Text(status[0], 14, status[1], visible=bool(status[0])),
+            stx.Button("Registrarse", on_click=on_submit),
+            stx.Button("Volver al login", "ghost", on_click=lambda e: page.navigate("/")),
         ],
-        vertical_alignment=ft.MainAxisAlignment.CENTER,
-        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        heading="Formulario de registro",
     )
+    return page_view([ft.Container(card, width=380, padding=24), ft.Container(stx.DarkModeSwitch(), width=380, padding=ft.Padding.symmetric(horizontal=24))], center=True)
