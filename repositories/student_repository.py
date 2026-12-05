@@ -14,7 +14,7 @@ class StudentRepository(BaseRepository):
         return [Student(*row) for row in self.get_all(query, parameters)]
 
     def get_by_career(self, career):
-        return self._students("WHERE sd.career = %s", (career,))
+        return self._students("WHERE sd.career = ?", (career,))
 
     def get_approved(self):
         return self._students("WHERE sd.average >= 6")
@@ -26,16 +26,16 @@ class StudentRepository(BaseRepository):
         return self._students("WHERE sd.average > 9.4")
 
     def get_by_id(self, user_id):
-        students = self._students("WHERE u.id = %s", (user_id,))
+        students = self._students("WHERE u.id = ?", (user_id,))
         return students[0] if students else None
 
     def get_by_mail(self, mail):
-        students = self._students("WHERE u.mail = %s", (mail,))
+        students = self._students("WHERE u.mail = ?", (mail,))
         return students[0] if students else None
 
     def get_all_students(self):
         return self._students()
 
     def name_byMail(self, mail):
-        row = self.get_one("SELECT name FROM users WHERE mail = %s", (mail,))
+        row = self.get_one("SELECT name FROM users WHERE mail = ?", (mail,))
         return row[0] if row else None

@@ -69,7 +69,7 @@ def login_view(page: ft.Page):
                     email_field,
                     password_field,
                     ft.TextButton('Crear cuenta', on_click=lambda _: page.navigate("/signup")),
-                    ft.ElevatedButton("Iniciar sesión", on_click=login_clicked),
+                    ft.Button("Iniciar sesión", on_click=login_clicked),
                     status_text,
                 ],
             )

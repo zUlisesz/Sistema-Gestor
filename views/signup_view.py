@@ -77,7 +77,7 @@ def signup_view(page: ft.Page):
             rol_field,
             career_dropdown,
             ft.Row(
-                [ft.ElevatedButton("Registrarse", on_click=on_submit),
+                [ft.Button("Registrarse", on_click=on_submit),
                  ft.TextButton("Volver al login", on_click=go_back)],
                 alignment=ft.MainAxisAlignment.CENTER
             ),

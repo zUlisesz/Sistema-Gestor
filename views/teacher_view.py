@@ -35,7 +35,7 @@ def teacher_view(page: ft.Page):
             on_click=lambda e: page.navigate(f"/course/{id}"),
             data=id,
             border_radius=10,
-            alignment=ft.alignment.center,
+            alignment=ft.Alignment.CENTER,
             content=ft.Text(name, size=16, weight=ft.FontWeight.BOLD),
             padding=10,
             margin=5,
@@ -57,7 +57,7 @@ def teacher_view(page: ft.Page):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             expand=True,
         ),
-        padding=ft.padding.symmetric(horizontal=20),
+        padding=ft.Padding.symmetric(horizontal=20),
     )
 
     sidebar = ft.Container(
@@ -66,7 +66,7 @@ def teacher_view(page: ft.Page):
         padding=20,
         content=ft.Column(
             controls=[
-                ft.ElevatedButton("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP, style=ft.ButtonStyle(bgcolor="#1e40af", color="white"), on_click= go_back),
+                ft.Button("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP, style=ft.ButtonStyle(bgcolor="#1e40af", color="white"), on_click= go_back),
             ],
             spacing=30
         )
@@ -78,7 +78,7 @@ def teacher_view(page: ft.Page):
             ft.Container(
                 expand=True,
                 bgcolor="#ffffff",
-                border_radius=ft.border_radius.only(top_left=20),
+                border_radius=ft.BorderRadius.only(top_left=20),
                 padding=50,
                 content=ft.Column(
                     controls=[

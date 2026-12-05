@@ -69,7 +69,7 @@ def admin_view(page: ft.Page):
             on_click=lambda e: page.navigate(f"/course/{id}"),
             data=id,
             border_radius=10,
-            alignment=ft.alignment.center,
+            alignment=ft.Alignment.CENTER,
             content=ft.Text(course_name, size=16, weight=ft.FontWeight.BOLD),
             padding=10,
             margin=5,
@@ -116,13 +116,13 @@ def admin_view(page: ft.Page):
             if name and description and space_value > 0 and career:
                 cc.make_course(name, description, space_value, career)
                 page.update()
-                page.close(alert)
+                page.pop_dialog()
 
         alert = ft.BottomSheet(
             content=ft.Container(
                 width=500,
                 height=400,
-                alignment=ft.alignment.center,
+                alignment=ft.Alignment.CENTER,
                 padding=30,
                 content=ft.Column(
                     spacing=20,
@@ -131,7 +131,7 @@ def admin_view(page: ft.Page):
                         description_field,
                         space_field,
                         career_dropdown,
-                        ft.ElevatedButton(text='Crear curso', elevation=10, width=300, on_click=event)
+                        ft.Button(text='Crear curso', elevation=10, width=300, on_click=event)
                     ]
                 )
             ),
@@ -140,12 +140,12 @@ def admin_view(page: ft.Page):
             elevation=10
         )
         load_courses()
-        page.open(alert)
+        page.show_dialog(alert)
 
     top_bar = ft.Container(
         height=140,
         bgcolor="#2563eb",
-        padding=ft.padding.symmetric(horizontal=20, vertical= 20 ),
+        padding=ft.Padding.symmetric(horizontal=20, vertical= 20 ),
         content=ft.Column(
             controls=[
                 ft.Row(
@@ -160,8 +160,8 @@ def admin_view(page: ft.Page):
                 ),
                 ft.Row(
                     controls=[
-                        ft.ElevatedButton("Agregar curso", icon=ft.Icons.PERSON_ADD, on_click=add_course, style=ft.ButtonStyle(bgcolor="#1e40af", color="white")),
-                        ft.ElevatedButton("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP, on_click=go_back, style=ft.ButtonStyle(bgcolor="#1e40af", color="white")),
+                        ft.Button("Agregar curso", icon=ft.Icons.PERSON_ADD, on_click=add_course, style=ft.ButtonStyle(bgcolor="#1e40af", color="white")),
+                        ft.Button("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP, on_click=go_back, style=ft.ButtonStyle(bgcolor="#1e40af", color="white")),
                     ],
                     alignment=ft.MainAxisAlignment.START,
                     spacing=10,
@@ -177,7 +177,7 @@ def admin_view(page: ft.Page):
                 expand= True ,
                 width = 1520,
                 bgcolor="#ffffff",
-                border_radius=ft.border_radius.only(top_left=20),
+                border_radius=ft.BorderRadius.only(top_left=20),
                 padding=40 ,
                 content=ft.Column(
                     controls=[
@@ -193,7 +193,7 @@ def admin_view(page: ft.Page):
                 expand=True,
                 width = 1520 , 
                 bgcolor="#ffffff",
-                border_radius=ft.border_radius.only(top_right=20),
+                border_radius=ft.BorderRadius.only(top_right=20),
                 padding=100,
                 content=ft.Column(
                     controls=[
@@ -201,11 +201,11 @@ def admin_view(page: ft.Page):
                         ft.Container(
                             expand = True , 
                             content=user_table,
-                            margin=ft.margin.only(top=10),
+                            margin=ft.Margin.only(top=10),
                             padding=10,
                             bgcolor="#f9fafb",
                             border_radius=8,
-                            border=ft.border.all(1, "#e5e7eb"),
+                            border=ft.Border.all(1, "#e5e7eb"),
                         )
                     ],
                     spacing=25
@@ -226,8 +226,7 @@ def admin_view(page: ft.Page):
                 expand=True
             )
         ],
-        scroll=True,
         vertical_alignment=ft.MainAxisAlignment.START,
-        horizontal_alignment=ft.MainAxisAlignment.START,
+        horizontal_alignment=ft.CrossAxisAlignment.START,
         bgcolor="#f3f4f6"
     )

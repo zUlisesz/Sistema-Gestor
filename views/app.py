@@ -13,6 +13,7 @@ from .teacher_view import teacher_view
 class ClassroomApp:
     def __init__(self, page: ft.Page):
         self.page = page
+        self.page.scroll = ft.ScrollMode.AUTO
         self.page.title = "Sistema Gestor"
         self.page.theme = ft.Theme(color_scheme_seed=ft.Colors.BLUE)
         self.page.data = {}
@@ -23,7 +24,7 @@ class ClassroomApp:
         return bool(self.page.data.get("my_user"))
 
     def on_route_change(self, event):
-        route = event.route if event else self.page.route
+        route = (event.route if event else self.page.route) or "/"
         self.page.views.clear()
         self.page.views.append(login_view(self.page))
 
@@ -62,7 +63,8 @@ class ClassroomApp:
         )
 
     def run(self):
-        self.page.navigate(self.page.route or "/")
+        # Flet 1.x no dispara on_route_change al arrancar: se renderiza la ruta inicial a mano.
+        self.on_route_change(None)
 
 
 def main(page: ft.Page):

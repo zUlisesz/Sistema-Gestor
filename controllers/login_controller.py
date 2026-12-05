@@ -67,13 +67,13 @@ class LoginController:
         bcrypt = self._bcrypt()
         hashed_password = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
         self.user_repository.execute(
-            "INSERT INTO users(name, mail, password, rol) VALUES (%s, %s, %s, %s)",
+            "INSERT INTO users(name, mail, password, rol) VALUES (?, ?, ?, ?)",
             (name.strip(), normalized_mail, hashed_password, rol),
         )
         if rol == "student":
             user_id = self.user_repository.get_id(normalized_mail)
             self.user_repository.execute(
-                "INSERT INTO student_data(user_id, career) VALUES (%s, %s)",
+                "INSERT INTO student_data(user_id, career) VALUES (?, ?)",
                 (user_id, career.strip()),
             )
         return True, "Usuario registrado exitosamente."

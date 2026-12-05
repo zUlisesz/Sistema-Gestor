@@ -55,7 +55,7 @@ def course_view(page: ft.Page, course_id):
             if not name or not description:
                 return
             tc.make_post(name, description, course_id)
-            page.close(alert)
+            page.pop_dialog()
             load_notices()
             page.update()
                 
@@ -63,14 +63,14 @@ def course_view(page: ft.Page, course_id):
             content=ft.Container(
                 width=400,
                 height=300,
-                alignment=ft.alignment.center,
+                alignment=ft.Alignment.CENTER,
                 padding=30,
                 content=ft.Column(
                     spacing=20,
                     controls=[
                         name_field,
                         description_field,
-                        ft.ElevatedButton(
+                        ft.Button(
                             text='Publicar aviso',
                             elevation=10,
                             width=400,
@@ -89,11 +89,11 @@ def course_view(page: ft.Page, course_id):
             elevation=10
         )
         
-        page.open(alert)
+        page.show_dialog(alert)
         name_field.value = ''
         description_field.value = ''
         
-    send_notice = ft.ElevatedButton(
+    send_notice = ft.Button(
         text="Enviar aviso", 
         icon=ft.Icons.MESSAGE, 
         style=ft.ButtonStyle(
@@ -148,7 +148,7 @@ def course_view(page: ft.Page, course_id):
             height=120,
             bgcolor="#e0e7ff",
             border_radius=10,
-            alignment=ft.alignment.center,
+            alignment=ft.Alignment.CENTER,
             content=ft.Column(
                 controls=[
                     ft.Text(f'{name} | fecha: {date}', size=16, weight=ft.FontWeight.BOLD),
@@ -181,14 +181,14 @@ def course_view(page: ft.Page, course_id):
             on_dismiss=lambda e: page.update()
         )
         
-        page.open(alert)
+        page.show_dialog(alert)
         docente.value = f"Docente: {adm.get_courses_teacher(course_id)}"
         dropdown_teachers.visible = False
         assign_teacher.visible = False
         
         page.update()
 
-    assign_teacher = ft.ElevatedButton(
+    assign_teacher = ft.Button(
         text='Asignar profesor',
         elevation=10,
         visible=False,
@@ -207,7 +207,7 @@ def course_view(page: ft.Page, course_id):
             std.leave_course(instance.id, course_id)
         page.navigate(view)
 
-    action_button = ft.ElevatedButton(
+    action_button = ft.Button(
         text='press',
         on_click=action,
         elevation=10,
@@ -253,7 +253,7 @@ def course_view(page: ft.Page, course_id):
                     ),
                     ft.Column(
                         controls=[
-                            ft.ElevatedButton(
+                            ft.Button(
                                 text="Volver",
                                 icon=ft.Icons.EXIT_TO_APP,
                                 on_click=lambda e: page.navigate(view),
@@ -276,7 +276,7 @@ def course_view(page: ft.Page, course_id):
     content_layout = ft.Container(
         expand=True,
         bgcolor="#ffffff",
-        border_radius=ft.border_radius.only(top_left=20),
+        border_radius=ft.BorderRadius.only(top_left=20),
         padding=20,
         content=ft.Row(
             controls=[
@@ -288,11 +288,11 @@ def course_view(page: ft.Page, course_id):
                             ft.Container(
                                 expand=True,
                                 content=students_table,
-                                margin=ft.margin.only(top=10),
+                                margin=ft.Margin.only(top=10),
                                 padding=10,
                                 bgcolor="#f9fafb",
                                 border_radius=8,
-                                border=ft.border.all(1, "#e5e7eb")
+                                border=ft.Border.all(1, "#e5e7eb")
                             )
                         ],
                         spacing=25
@@ -306,11 +306,11 @@ def course_view(page: ft.Page, course_id):
                             ft.Container(
                                 expand=True,
                                 content=notices_container,
-                                margin=ft.margin.only(top=10),
+                                margin=ft.Margin.only(top=10),
                                 padding=10,
                                 bgcolor="#f9fafb",
                                 border_radius=8,
-                                border=ft.border.all(1, "#e5e7eb")
+                                border=ft.Border.all(1, "#e5e7eb")
                             )
                         ]
                     )

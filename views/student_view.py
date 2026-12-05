@@ -29,7 +29,7 @@ def student_view(page: ft.Page):
             content=ft.Text(data),
             actions_alignment=ft.MainAxisAlignment.END,
         )
-        page.open(alert)
+        page.show_dialog(alert)
         page.update()
 
 
@@ -52,7 +52,7 @@ def student_view(page: ft.Page):
             on_click=lambda e: page.navigate(f"/course/{id}"),
             data=id,
             border_radius=10,
-            alignment=ft.alignment.center,
+            alignment=ft.Alignment.CENTER,
             content=ft.Text(course_name, size=16, weight=ft.FontWeight.BOLD),
             padding=10,
             margin=5,
@@ -70,7 +70,7 @@ def student_view(page: ft.Page):
             id_course_field.value = ''
             status_text.value = ''
             status_text.visible = False
-            page.close(alert)
+            page.pop_dialog()
 
         def event(e):
             try:
@@ -107,14 +107,14 @@ def student_view(page: ft.Page):
             content=ft.Container(
                 width=500,
                 height=200,
-                alignment=ft.alignment.center,
+                alignment=ft.Alignment.CENTER,
                 padding=30,
                 content=ft.Column(
                     spacing=20,
                     controls=[
                         id_course_field,
                         status_text,
-                        ft.ElevatedButton(text='Inscribirme al curso', width=300, on_click=event)
+                        ft.Button(text='Inscribirme al curso', width=300, on_click=event)
                     ]
                 )
             ),
@@ -123,7 +123,7 @@ def student_view(page: ft.Page):
             elevation=10
         )
 
-        page.open(alert)
+        page.show_dialog(alert)
         page.update()
 
     top_bar = ft.Container(
@@ -139,7 +139,7 @@ def student_view(page: ft.Page):
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
             expand=True,
         ),
-        padding=ft.padding.symmetric(horizontal=20),
+        padding=ft.Padding.symmetric(horizontal=20),
     )
 
     sidebar = ft.Container(
@@ -148,11 +148,11 @@ def student_view(page: ft.Page):
         padding=20,
         content=ft.Column(
             controls=[
-                ft.ElevatedButton("Ver cursos disponibles", icon=ft.Icons.GRADING, style=ft.ButtonStyle(bgcolor="#1e40af", color="white"),
+                ft.Button("Ver cursos disponibles", icon=ft.Icons.GRADING, style=ft.ButtonStyle(bgcolor="#1e40af", color="white"),
                                   on_click= show_available_courses),
-                ft.ElevatedButton("Inscribirme a un curso", icon=ft.Icons.SCHOOL, on_click=inscribirme_a_curso,
+                ft.Button("Inscribirme a un curso", icon=ft.Icons.SCHOOL, on_click=inscribirme_a_curso,
                                   style=ft.ButtonStyle(bgcolor="#1e40af", color="white")),
-                ft.ElevatedButton("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP, style=ft.ButtonStyle(bgcolor="#1e40af", color="white"), on_click=go_back)
+                ft.Button("Cerrar sesión", icon=ft.Icons.EXIT_TO_APP, style=ft.ButtonStyle(bgcolor="#1e40af", color="white"), on_click=go_back)
             ],
             spacing=30
         )
@@ -164,7 +164,7 @@ def student_view(page: ft.Page):
             ft.Container(
                 expand=True,
                 bgcolor="#ffffff",
-                border_radius=ft.border_radius.only(top_left=20),
+                border_radius=ft.BorderRadius.only(top_left=20),
                 padding=50,
                 content=ft.Column(
                     controls=[
