@@ -1,32 +1,27 @@
 """Vista del administrador (ruta "/admin")."""
 
 import flet as ft
-import Standard as stx
+from standard import Standard as stx
 
-from controllers.admin_controller import AdminController
-from controllers.course_controller import CourseController
-
-from .components import CourseCard, course_rows, data_table, form_dialog, page_view, top_bar
-from . import session
-
-CAREERS = ["Ciencias de la computación", "Ciencia de datos", "Tecnologías de la información"]
+from .. import session
+from ..components import CourseCard, course_rows, data_table, form_dialog, page_view, top_bar
+from ..constants import CAREERS
 
 
 @ft.component
 def AdminView():
-    admin = session.get_user(ft.context.page)
-    cc = ft.use_memo(CourseController, [])
-    actrl = ft.use_memo(AdminController, [])
+    page = ft.context.page
+    admin = session.get_user(page)
+    services = session.get_services(page)
     refresh, set_refresh = ft.use_state(0)
     sheet_open, set_sheet_open = ft.use_state(False)
     name, set_name = ft.use_state("")
     description, set_description = ft.use_state("")
     space, set_space = ft.use_state("")
     career, set_career = ft.use_state(None)
-    page = ft.context.page
 
-    courses = ft.use_memo(lambda: cc.summaries(), [refresh])
-    users = ft.use_memo(lambda: actrl.get_all(), [refresh])
+    courses = ft.use_memo(lambda: services.course.summaries(), [refresh])
+    users = ft.use_memo(lambda: services.admin.all_users(), [refresh])
 
     def close_sheet(e=None):
         set_sheet_open(False)
@@ -36,12 +31,7 @@ def AdminView():
         set_career(None)
 
     def create_course(e):
-        try:
-            space_value = int(space.strip())
-        except ValueError:
-            return
-        if name.strip() and description.strip() and space_value > 0 and career:
-            cc.make_course(name.strip(), description.strip(), space_value, career)
+        if services.admin.create_course(name, description, space, career):
             set_refresh(refresh + 1)
             close_sheet()
 

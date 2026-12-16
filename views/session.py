@@ -1,7 +1,19 @@
-"""Sesion de la app, guardada por pagina (`page.data`) para que cada cliente web tenga la suya."""
+"""Estado por pagina (`page.data`): usuario en sesion y servicios del factory.
+
+Por pagina y no global, para que cada cliente web tenga los suyos.
+"""
 
 from models.administrador import Admin
 from models.student import Student
+from models.teacher import Teacher
+
+
+def init(page, services):
+    page.data = {"my_user": None, "services": services}
+
+
+def get_services(page):
+    return page.data["services"]
 
 
 def get_user(page):
@@ -9,11 +21,11 @@ def get_user(page):
 
 
 def login(page, user):
-    page.data = {"my_user": user}
+    page.data["my_user"] = user
 
 
 def logout(page):
-    page.data = {"my_user": None}
+    page.data["my_user"] = None
 
 
 def role_of(user):
@@ -21,4 +33,6 @@ def role_of(user):
         return "admin"
     if isinstance(user, Student):
         return "student"
-    return "teacher" if user is not None else None
+    if isinstance(user, Teacher):
+        return "teacher"
+    return None

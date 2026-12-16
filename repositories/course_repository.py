@@ -50,7 +50,7 @@ class CourseRepository(BaseRepository):
             LIMIT 1
         """
         row = self.get_one(query, (course_id,))
-        return row[0] if row else "Docente no asignado"
+        return row[0] if row else None
 
     def get_courses_of(self, teacher_id):
         query = """

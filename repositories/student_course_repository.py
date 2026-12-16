@@ -27,6 +27,16 @@ class StudentCourseRepository(BaseRepository):
         """
         return [row[0] for row in self.get_all(query, (id,))]
 
+    def get_courses_of(self, student_id):
+        """Filas `(id, nombre)` de los cursos en los que esta inscrito el estudiante."""
+        query = """
+            SELECT c.id, c.name
+            FROM students_courses sc
+            JOIN courses c ON sc.course_id = c.id
+            WHERE sc.student_id = ?
+        """
+        return self.get_all(query, (student_id,))
+
     def get_id_courses(self, id):
         query = """
             SELECT c.id

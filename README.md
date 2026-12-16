@@ -5,12 +5,22 @@ avisos por rol: administrador, profesor y estudiante.
 
 ## Arquitectura
 
-- `views/`: interfaz Flet y eventos de usuario.
-- `controllers/`: casos de uso y reglas de coordinacion.
-- `repositories/`: acceso parametrizado a SQLite.
-- `models/`: entidades del dominio.
-- `services/`: configuracion, conexion SQLite (`schema.sql`) y datos demo (`seed.py`).
-- `tests/`: pruebas unitarias con fakes y pruebas de repositorios sobre SQLite en memoria.
+Capas, de arriba abajo (cada una importa solo la inmediata inferior; `models/` lo usan todas):
+
+```
+views/  ->  services/  ->  repositories/  ->  database/
+                     models/ (entidades)
+```
+
+- `views/`: interfaz Flet. `views/pages/` tiene una vista por ruta y `views/components/`
+  las piezas reutilizables; `app.py` es el router y `session.py` el estado por pagina.
+- `services/`: logica de negocio (validaciones, hashing, reglas de inscripcion...).
+- `repositories/`: los unicos que ejecutan SQL (parametrizado, SQLite).
+- `database/`: conexion, `schema.sql`, configuracion y datos demo (`seed.py`).
+- `models/`: dataclasses inmutables, sin logica.
+- `factory.py`: raiz de composicion; arma conexion -> repositorios -> servicios.
+- `tests/`: servicios con repositorios falsos, repositorios sobre SQLite en memoria y
+  una prueba que verifica la regla de capas.
 
 ## Ejecucion
 

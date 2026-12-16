@@ -1,9 +1,11 @@
+"""Pruebas unitarias de modelos y servicios con repositorios falsos."""
 import unittest
 
-from controllers.login_controller import LoginController
-from controllers.student_controller import StudentController
-from models.course import Course
 from models.student import Student
+from services.admin_service import AdminService
+from services.auth_service import AuthService
+from services.student_service import StudentService
+from services.teacher_service import TeacherService
 
 
 class FakeUserRepository:
@@ -40,17 +42,27 @@ class FakeStudentCourseRepository:
         return 1
 
 
-class CoreTests(unittest.TestCase):
-    def test_user_display_never_exposes_password(self):
-        student = Student(1, "Ana", "ana@example.com", "hash-secreto", "Computacion")
-        self.assertNotIn("hash-secreto", student.show_myself())
+class FakeCourseRepository:
+    def __init__(self):
+        self.created = []
+        self.posts = []
 
-    def test_course_has_safe_default_teacher(self):
-        course = Course(10, "Python", "Curso base", 30, "Computacion")
-        self.assertIn("Docente no asignado", course.show_myself())
+    def new_course(self, name, description, space, career):
+        self.created.append((name, description, space, career))
+        return 1
+
+    def insert_post(self, name, content, course_id):
+        self.posts.append((name, content, course_id))
+        return 1
+
+
+class CoreTests(unittest.TestCase):
+    def test_user_repr_never_exposes_password(self):
+        student = Student(1, "Ana", "ana@example.com", "hash-secreto", "Computacion")
+        self.assertNotIn("hash-secreto", repr(student))
 
     def test_login_validation_is_independent_from_database(self):
-        controller = LoginController(FakeUserRepository())
+        controller = AuthService(FakeUserRepository(), FakeStudentRepository())
         self.assertTrue(controller.correct_data("Ana", "ana@example.com", "secreto123", "student"))
         self.assertFalse(controller.correct_data(" ", "ana@example.com", "secreto123", "student"))
         self.assertFalse(controller.correct_data("Ana", "correo-invalido", "secreto123", "student"))
@@ -58,10 +70,35 @@ class CoreTests(unittest.TestCase):
 
     def test_student_registration_returns_boolean(self):
         courses = FakeStudentCourseRepository()
-        controller = StudentController(FakeStudentRepository(), courses)
-        self.assertTrue(controller.enter_to_course(1, 10))
-        self.assertFalse(controller.enter_to_course(1, 10))
-        self.assertFalse(controller.enter_to_course("1", 10))
+        service = StudentService(courses)
+        self.assertTrue(service.enter_to_course(1, 10))
+        self.assertFalse(service.enter_to_course(1, 10))
+        self.assertFalse(service.enter_to_course("1", 10))
+
+    def test_enroll_parses_form_text(self):
+        service = StudentService(FakeStudentCourseRepository())
+        self.assertFalse(service.enroll(1, "abc")[0])
+        self.assertTrue(service.enroll(1, " 10 ")[0])
+
+    def test_empty_login_fields_are_rejected(self):
+        service = AuthService(FakeUserRepository(), FakeStudentRepository())
+        self.assertFalse(service.login("  ", "x")[0])
+
+    def test_admin_create_course_validates_form(self):
+        courses = FakeCourseRepository()
+        service = AdminService(courses, FakeUserRepository())
+        self.assertFalse(service.create_course("Py", "Base", "treinta", "Computacion"))
+        self.assertFalse(service.create_course("Py", "Base", "0", "Computacion"))
+        self.assertFalse(service.create_course("Py", "Base", "30", None))
+        self.assertTrue(service.create_course(" Py ", "Base", "30", "Computacion"))
+        self.assertEqual(courses.created, [("Py", "Base", 30, "Computacion")])
+
+    def test_teacher_notice_requires_title_and_content(self):
+        courses = FakeCourseRepository()
+        service = TeacherService(courses)
+        self.assertFalse(service.publish_notice(" ", "texto", 1))
+        self.assertTrue(service.publish_notice("Aviso", " texto ", 1))
+        self.assertEqual(courses.posts, [("Aviso", "texto", 1)])
 
 
 if __name__ == "__main__":

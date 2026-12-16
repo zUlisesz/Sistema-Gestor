@@ -1,6 +1,6 @@
 """Repositorio base con manejo consistente de conexiones y transacciones."""
 
-from services.database import connect_db
+from database.connection import connect_db
 
 
 class BaseRepository:
