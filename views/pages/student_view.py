@@ -1,32 +1,25 @@
 """Vista del estudiante (ruta "/student")."""
 
 import flet as ft
-import Standard as stx
+from standard import Standard as stx
 
-from controllers.student_controller import StudentController
-
-from .components import CourseCard, Sidebar, course_rows, form_dialog, page_view, top_bar
-from . import session
+from .. import session
+from ..components import CourseCard, Sidebar, course_rows, form_dialog, page_view, top_bar
 
 
 @ft.component
 def StudentView():
-    student = session.get_user(ft.context.page)
-    std = ft.use_memo(StudentController, [])
     page = ft.context.page
+    student = session.get_user(page)
+    std = session.get_services(page).student
     refresh, set_refresh = ft.use_state(0)
     available_open, set_available_open = ft.use_state(False)
     enroll_open, set_enroll_open = ft.use_state(False)
     course_id_text, set_course_id_text = ft.use_state("")
     enroll_status, set_enroll_status = ft.use_state(None)  # (texto, color) | None
 
-    def load_courses():
-        names = std.get_courses_name(student.id) or []
-        ids = std.get_courses_id(student.id) or []
-        return list(zip(ids, names))
-
-    my_courses = ft.use_memo(load_courses, [refresh])
-    available = ft.use_memo(lambda: std.get_available_courses(), [available_open])
+    my_courses = ft.use_memo(lambda: std.my_courses(student.id) or [], [refresh])
+    available = ft.use_memo(lambda: std.available_courses(), [available_open])
 
     def close_enroll(e=None):
         set_enroll_open(False)
@@ -34,17 +27,11 @@ def StudentView():
         set_enroll_status(None)
 
     def enroll(e):
-        try:
-            course_id = int(course_id_text.strip())
-        except ValueError:
-            set_enroll_status(("El id del curso debe ser numérico", stx.ERROR))
-            return
-        if std.enter_to_course(student.id, course_id):
+        ok, message = std.enroll(student.id, course_id_text)
+        set_enroll_status((message, stx.OK if ok else stx.ERROR))
+        if ok:
             set_course_id_text("")
-            set_enroll_status(("Inscripción al curso completada correctamente", stx.OK))
             set_refresh(refresh + 1)
-        else:
-            set_enroll_status(("Id de curso inexistente o ya estás inscrito a este curso", stx.ERROR))
 
     if available_open:
         if not available:

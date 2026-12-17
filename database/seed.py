@@ -2,8 +2,6 @@
 
 from datetime import date
 
-from .database import connect_db
-
 DEMO_PASSWORD = "demo12345"
 
 USERS = [
@@ -82,10 +80,3 @@ def seed_demo(conn):
     conn.commit()
     return True
 
-
-def seed_default_database():
-    conn = connect_db()
-    try:
-        return seed_demo(conn)
-    finally:
-        conn.close()

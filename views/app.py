@@ -1,19 +1,18 @@
 """Shell declarativo de la Flet app: tema, rutas y guard de sesion/rol."""
 
 import flet as ft
-import Standard as stx
+from standard import Standard as stx
 
 from . import session
-from .admin_view import AdminView
 from .components import page_view
-from .course_view import CourseView
-from .login_view import LoginView
-from .signup_view import SignupView
-from .student_view import StudentView
-from .teacher_view import TeacherView
+from .pages.admin_view import AdminView
+from .pages.course_view import CourseView
+from .pages.login_view import LoginView
+from .pages.signup_view import SignupView
+from .pages.student_view import StudentView
+from .pages.teacher_view import TeacherView
 
 ALL_ROLES = ("admin", "teacher", "student")
-
 
 @ft.component
 def Protected(child, roles):
@@ -31,11 +30,9 @@ def Protected(child, roles):
         return page_view([])
     return child()
 
-
 @ft.component
 def NotFound():
     return page_view([stx.Display("404 - Página no encontrada", 24)], center=True)
-
 
 def _protected(view, roles):
     @ft.component
@@ -43,7 +40,6 @@ def _protected(view, roles):
         return Protected(view, roles)
 
     return Guarded
-
 
 @ft.component
 def App():
@@ -60,8 +56,8 @@ def App():
         manage_views=True,
     )
 
-
-def main(page: ft.Page):
+def main(page: ft.Page, services):
+    """Monta la app; `services` llega ya armado desde `factory.build_services()`."""
     stx.setup_page(page, "Sistema Gestor")  # tema claro/oscuro, fuentes y fondo del Estándar UI
-    page.data = {"my_user": None}
+    session.init(page, services)
     page.render_views(App)

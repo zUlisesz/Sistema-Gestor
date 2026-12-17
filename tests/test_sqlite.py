@@ -1,13 +1,14 @@
 import sqlite3
 import unittest
 
-from controllers.login_controller import LoginController
+from database.connection import apply_schema
+from database.seed import DEMO_PASSWORD, seed_demo
+from factory import build_services
+from models.administrador import Admin
 from repositories.course_repository import CourseRepository
 from repositories.student_course_repository import StudentCourseRepository
 from repositories.student_repository import StudentRepository
 from repositories.user_repository import UserRepository
-from services.database import apply_schema
-from services.seed import DEMO_PASSWORD, seed_demo
 
 
 class SqliteRepositoriesTest(unittest.TestCase):
@@ -20,6 +21,7 @@ class SqliteRepositoriesTest(unittest.TestCase):
         self.students = StudentRepository(self.conn)
         self.courses = CourseRepository(self.conn)
         self.enrollments = StudentCourseRepository(self.conn)
+        self.services = build_services(self.conn)
 
     def tearDown(self):
         self.conn.close()
@@ -28,14 +30,15 @@ class SqliteRepositoriesTest(unittest.TestCase):
         self.assertFalse(seed_demo(self.conn))
 
     def test_login_with_demo_user(self):
-        controller = LoginController(self.users)
-        ok, _, role = controller.login("ADMIN@demo.com", DEMO_PASSWORD)
+        auth = self.services.auth
+        ok, _, role, user = auth.login("ADMIN@demo.com", DEMO_PASSWORD)
         self.assertTrue(ok)
         self.assertEqual(role, "admin")
-        self.assertFalse(controller.login("admin@demo.com", "incorrecta1")[0])
+        self.assertIsInstance(user, Admin)
+        self.assertFalse(auth.login("admin@demo.com", "incorrecta1")[0])
 
     def test_sign_up_student_creates_student_data(self):
-        controller = LoginController(self.users)
+        controller = self.services.auth
         ok, _ = controller.sign_up("Nuevo", "nuevo@demo.com", "password123", "student", "Fisica")
         self.assertTrue(ok)
         student = self.students.get_by_mail("nuevo@demo.com")
@@ -50,7 +53,7 @@ class SqliteRepositoriesTest(unittest.TestCase):
 
     def test_users_and_teachers(self):
         self.assertEqual(len(self.users.get_all_users()), 7)
-        self.assertEqual(len(self.users.get_teachers_names()), 2)
+        self.assertEqual(len(self.users.get_teachers()), 2)
         self.assertEqual(self.users.get_teacher_byMail("laura@demo.com").name, "Laura Profesora")
         self.assertIsNone(self.users.get_teacher_byMail("ana@demo.com"))
 
@@ -58,6 +61,9 @@ class SqliteRepositoriesTest(unittest.TestCase):
         self.assertEqual(len(self.courses.get_courses_as_instance()), 3)
         course_id = self.courses.get_ids()[0]
         self.assertEqual(self.courses.get_teacher_of_the_course(course_id), "Laura Profesora")
+        self.courses.new_course("Sin docente", "x", 10, "Computacion")
+        new_id = max(self.courses.get_ids())
+        self.assertIsNone(self.services.course.teacher_name(new_id))
         self.assertEqual(len(self.courses.get_belongers_to(course_id)), 2)
         self.courses.insert_post("Aviso", "Contenido", course_id)
         self.assertIn("Aviso", [notice[0] for notice in self.courses.get_notices(course_id)])
@@ -69,6 +75,7 @@ class SqliteRepositoriesTest(unittest.TestCase):
         self.enrollments.register_student(diego, course_id)
         self.assertTrue(self.enrollments.is_already_in(diego, course_id))
         self.assertIn(course_id, self.enrollments.get_id_courses(diego))
+        self.assertIn(course_id, [cid for cid, _ in self.services.student.my_courses(diego)])
         self.enrollments.remove_student(diego, course_id)
         self.assertFalse(self.enrollments.is_already_in(diego, course_id))
 

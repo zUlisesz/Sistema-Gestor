@@ -1,52 +1,28 @@
 """Vista de login (ruta "/")."""
 
 import flet as ft
-import Standard as stx
+from standard import Standard as stx
 
-from controllers.login_controller import LoginController
-from services.database import DatabaseError
-
-from . import session
-from .components import page_view
-
-
-def _load_user(rol, email):
-    if rol == "student":
-        from controllers.student_controller import StudentController
-        return StudentController().create_student(email)
-    if rol == "teacher":
-        from controllers.teacher_controller import TeacherController
-        return TeacherController().create_teacher(email)
-    if rol == "admin":
-        from controllers.admin_controller import AdminController
-        return AdminController().create_admin(email)
-    return None
+from .. import session
+from ..components import page_view
 
 
 @ft.component
 def LoginView():
+    page = ft.context.page
+    auth = session.get_services(page).auth
     email, set_email = ft.use_state("")
     password, set_password = ft.use_state("")
     status, set_status = ft.use_state(("", stx.ERROR))
-    controller = ft.use_memo(LoginController, [])
-    page = ft.context.page
 
     def login_clicked(e):
-        mail, pwd = email.strip(), password.strip()
-        if not mail or not pwd:
-            set_status(("Por favor, llena todos los campos.", stx.ERROR))
-            return
         try:
-            success, message, rol = controller.login(mail, pwd)
-        except (DatabaseError, RuntimeError) as error:
+            success, message, rol, user = auth.login(email, password)
+        except RuntimeError as error:  # BD o dependencia no disponible
             set_status((str(error), stx.ERROR))
             return
         if not success:
             set_status((message, stx.ERROR))
-            return
-        user = _load_user(rol, mail)
-        if user is None:
-            set_status(("No se pudo cargar el perfil del usuario.", stx.ERROR))
             return
         session.login(page, user)
         set_password("")

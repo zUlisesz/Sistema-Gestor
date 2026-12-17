@@ -1,18 +1,17 @@
 """Vista de registro (ruta "/signup")."""
 
 import flet as ft
-import Standard as stx
+from standard import Standard as stx
 
-from controllers.login_controller import LoginController
-
-from .components import page_view
-
-CAREERS = ["Ciencias de la computación", "Ciencia de datos", "Tecnologías de la información"]
-ROLES = [("student", "Estudiante"), ("teacher", "Profesor"), ("admin", "Administrador")]
+from .. import session
+from ..components import page_view
+from ..constants import CAREERS, ROLES
 
 
 @ft.component
 def SignupView():
+    page = ft.context.page
+    auth = session.get_services(page).auth
     name, set_name = ft.use_state("")
     email, set_email = ft.use_state("")
     password, set_password = ft.use_state("")
@@ -20,11 +19,9 @@ def SignupView():
     career, set_career = ft.use_state(None)
     form_key, set_form_key = ft.use_state(0)  # cambia al registrar: los campos stx parten de cero
     status, set_status = ft.use_state(("", stx.ERROR))
-    controller = ft.use_memo(LoginController, [])
-    page = ft.context.page
 
     def on_submit(e):
-        success, message = controller.sign_up(name, email, password, rol, career)
+        success, message = auth.sign_up(name, email, password, rol, career)
         set_status((message, stx.OK if success else stx.ERROR))
         if success:
             set_name("")

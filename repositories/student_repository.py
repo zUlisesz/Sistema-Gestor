@@ -1,10 +1,6 @@
 """Consultas de estudiantes."""
-
 from models.student import Student
-
 from .base import BaseRepository
-
-
 class StudentRepository(BaseRepository):
     STUDENT_COLUMNS = "u.id, u.name, u.mail, u.password, sd.career, sd.average"
     STUDENT_JOIN = "FROM users u JOIN student_data sd ON u.id = sd.user_id"

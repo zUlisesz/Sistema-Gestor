@@ -665,7 +665,7 @@ def AppBar(
         title=Display(title, 22),
         actions=list(actions),
         leading=leading,
-        actions_padding=ft.Padding.only(right=16),
+        actions_padding=ft.Padding.only(right=16, top= 18, bottom= 18),
         automatically_imply_leading=False,
     )
 

@@ -1,11 +1,7 @@
 """Consultas y comandos relacionados con cursos."""
-
 from datetime import date
-
 from models.course import Course
-
 from .base import BaseRepository
-
 
 class CourseRepository(BaseRepository):
     COURSE_COLUMNS = "id, name, description, space, career"
@@ -50,7 +46,7 @@ class CourseRepository(BaseRepository):
             LIMIT 1
         """
         row = self.get_one(query, (course_id,))
-        return row[0] if row else "Docente no asignado"
+        return row[0] if row else None
 
     def get_courses_of(self, teacher_id):
         query = """
