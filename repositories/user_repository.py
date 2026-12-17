@@ -5,7 +5,6 @@ from models.teacher import Teacher
 
 from .base import BaseRepository
 
-
 class UserRepository(BaseRepository):
     def get_mail_pass(self, mail):
         return self.get_one("SELECT mail, password FROM users WHERE mail = ?", (mail,))

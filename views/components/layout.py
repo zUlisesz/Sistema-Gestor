@@ -3,7 +3,6 @@
 import flet as ft
 from standard import Standard as stx
 
-
 def top_bar(title, actions=()):
     """`ft.AppBar` del estandar: va en `ft.View(appbar=...)`, no en `controls`."""
     return stx.AppBar(
@@ -11,18 +10,16 @@ def top_bar(title, actions=()):
         actions=[*actions, stx.IconButton(ft.Icons.ACCOUNT_CIRCLE, "plain"), stx.DarkModeSwitch()],
     )
 
-
 def Sidebar(controls):
     """Barra lateral de acciones (student/teacher)."""
     return stx.Surface(
-        ft.Column(
+        content= ft.Column(
             expand=True,
             controls=list(controls),
             spacing=16,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         ),
         level=1,
-        radius=0,
         width=240,
         padding=20,
     )

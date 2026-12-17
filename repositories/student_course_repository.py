@@ -1,8 +1,5 @@
 """Persistencia de inscripciones de estudiantes en cursos."""
-
 from .base import BaseRepository
-
-
 class StudentCourseRepository(BaseRepository):
     def register_student(self, student_id, course_id):
         query = "INSERT INTO students_courses(student_id, course_id) VALUES (?, ?)"

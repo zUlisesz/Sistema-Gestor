@@ -1,8 +1,5 @@
 """Autenticacion y registro de usuarios."""
-
 import re
-
-
 class AuthService:
     EMAIL_PATTERN = re.compile(r"^[\w.\-+]+@[\w.\-]+\.[A-Za-z]{2,}$")
     ALLOWED_ROLES = {"admin", "student", "teacher"}
@@ -41,22 +38,17 @@ class AuthService:
 
     def load_profile(self, mail, rol):
         """Entidad del usuario segun su rol (`Student`, `Teacher` o `Admin`), o None."""
-        if rol == "student":
-            return self.students.get_by_mail(mail)
-        if rol == "teacher":
-            return self.users.get_teacher_byMail(mail)
-        if rol == "admin":
-            return self.users.get_admin_byMail(mail)
+        if rol == "student": return self.students.get_by_mail(mail)
+        if rol == "teacher": return self.users.get_teacher_byMail(mail)
+        if rol == "admin": return self.users.get_admin_byMail(mail)
         return None
 
     def login(self, mail, password):
         """Devuelve `(ok, mensaje, rol, usuario)`."""
         mail, password = mail.strip(), password.strip()
-        if not mail or not password:
-            return False, "Por favor, llena todos los campos.", None, None
+        if not mail or not password: return False, "Por favor, llena todos los campos.", None, None
         success, message = self.is_password_correct(mail, password)
-        if not success:
-            return False, message, None, None
+        if not success: return False, message, None, None
         normalized_mail = self._normalize(mail)
         role = self.users.get_rol(normalized_mail)
         user = self.load_profile(normalized_mail, role)
@@ -75,7 +67,7 @@ class AuthService:
             and rol in self.ALLOWED_ROLES
         )
 
-    def sign_up(self, name, mail, password, rol, career=None):
+    def sign_up(self, name, mail, password, rol, career: str | None =None):
         if not self.correct_data(name, mail, password, rol):
             return False, "Datos invalidos para el registro."
         if rol == "student" and (not isinstance(career, str) or not career.strip()):
