@@ -4,7 +4,7 @@ import flet as ft
 from standard import Standard as stx
 
 from .. import session
-from ..components import CourseCard, Sidebar, course_rows, form_dialog, page_view, top_bar
+from ..components import CourseCard, Sidebar, course_rows, form_dialog, sidebar_view, top_bar
 
 
 @ft.component
@@ -77,11 +77,11 @@ def StudentView():
                        on_click=lambda e: set_available_open(True)),
             stx.Button("Inscribirme a un curso", "tonal", icon=ft.Icons.SCHOOL,
                        on_click=lambda e: set_enroll_open(True)),
-            stx.Button("Cerrar sesión", "ghost", icon=ft.Icons.EXIT_TO_APP, on_click=logout),
-        ]
+        ],
+        footer=[stx.Button("Cerrar sesión", "ghost", icon=ft.Icons.EXIT_TO_APP, on_click=logout)],
     )
-    content = ft.Container(stx.Card([*rows], heading="Tus cursos", level=1), expand=True, padding=32)
-    return page_view(
-        [ft.Row([sidebar, content], expand=True, vertical_alignment=ft.CrossAxisAlignment.START)],
-        appbar=top_bar(f"{student.name} · id de estudiante: {student.id}"),
+    return sidebar_view(
+        sidebar = sidebar,
+        content= stx.Card([*rows], heading="Tus cursos", level=1),
+        appbar=top_bar(f"{student.name} -  id de estudiante: {student.id}"),
     )

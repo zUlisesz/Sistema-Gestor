@@ -665,7 +665,9 @@ def AppBar(
         title=Display(title, 22),
         actions=list(actions),
         leading=leading,
-        actions_padding=ft.Padding.only(right=16, top= 18, bottom= 18),
+        elevation= 4,
+        toolbar_height= 100,
+        actions_padding=ft.Padding.only(right=16, top=20 , bottom= 20),
         automatically_imply_leading=False,
     )
 

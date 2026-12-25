@@ -126,4 +126,4 @@ def CourseView():
                 ]
             )
         )
-    return page_view([ft.Container(ft.Column(blocks, spacing=24), padding=32)])
+    return page_view([ft.Container(ft.Column(blocks, spacing=24), padding=20)], padding=0)

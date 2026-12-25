@@ -4,7 +4,7 @@ import flet as ft
 from standard import Standard as stx
 
 from .. import session
-from ..components import CourseCard, Sidebar, course_rows, page_view, top_bar
+from ..components import CourseCard, Sidebar, course_rows, sidebar_view, top_bar
 
 @ft.component
 def TeacherView():
@@ -20,27 +20,11 @@ def TeacherView():
     rows = course_rows([CourseCard(name, cid, key=cid) for cid, name in courses], 5)
 
     sidebar = Sidebar(
-        controls=[
-            ft.Container(expand= 3), 
-            stx.Button(
-                label_text = "Cerrar sesión",
-                variant = "tonal", 
-                icon=ft.Icons.EXIT_TO_APP, 
-                on_click=logout
-            )
-        ]
+        [],
+        footer=[stx.Button("Cerrar sesión", "ghost", icon=ft.Icons.EXIT_TO_APP, on_click=logout)],
     )
-    content = ft.Container(
-        content=stx.Card(content=[*rows], heading="Tus clases", level=1),
-        expand=True,
-        padding=32,
-    )
-    return page_view(
-        controls=[
-            ft.Row(
-                controls=[sidebar, content], 
-                expand=True, 
-                vertical_alignment=ft.CrossAxisAlignment.START)
-            ],
+    return sidebar_view(
+        sidebar,
+        stx.Card([*rows], heading="Tus clases", level=1),
         appbar=top_bar(f"{teacher.name} · id de profesor: {teacher.id}"),
     )

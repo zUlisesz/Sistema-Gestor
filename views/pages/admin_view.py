@@ -78,4 +78,4 @@ def AdminView():
         ],
         spacing=24,
     )
-    return page_view([ft.Container(content, padding=32)], appbar=appbar)
+    return page_view([ft.Container(content, padding=20)], appbar=appbar, padding=0)
